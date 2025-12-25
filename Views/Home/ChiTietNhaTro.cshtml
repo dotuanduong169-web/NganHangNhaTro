@@ -1,0 +1,282 @@
+@model NganHangNhaTro.Models.NhaTro
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewData["Title"] = Model.TieuDe;
+    var token = antiforgery.GetAndStoreTokens(Context).RequestToken;
+    
+    bool isNguoiThue = User.Identity?.IsAuthenticated == true && User.IsInRole("NguoiThue");
+    bool isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+    bool isChuTro = User.Identity?.IsAuthenticated == true && User.IsInRole("ChuTro");
+    bool showCommentForm = isAdmin || isNguoiThue;
+}
+
+<h1>@Model.TieuDe</h1>
+
+<!-- === HIỂN THỊ ĐIỂM TRUNG BÌNH === -->
+<div class="mb-3">
+    @{
+        // Chỉ tính điểm của các bình luận không bị ẩn
+        var validDanhGias_ChiTiet = Model.DanhGias.Where(d => !d.bDisabled);
+        double diemTB_ChiTiet = 0;
+        int soLuongDG_ChiTiet = validDanhGias_ChiTiet.Count();
+        if (soLuongDG_ChiTiet > 0)
+        {
+            diemTB_ChiTiet = validDanhGias_ChiTiet.Average(d => d.XepHang);
+        }
+    }
+    @if (diemTB_ChiTiet > 0)
+    {
+        <h4 class="text-warning d-inline">⭐ @diemTB_ChiTiet.ToString("0.0") / 5</h4>
+        <h5 class="text-muted d-inline">(@soLuongDG_ChiTiet đánh giá)</h5>
+    }
+    else
+    {
+        <h5 class="text-muted">Chưa có đánh giá</h5>
+    }
+</div>
+
+<!-- === THƯ VIỆN ẢNH === -->
+@if (Model.HinhAnhs != null && Model.HinhAnhs.Any())
+{
+    <div class="mb-2">
+        <img id="main-image" src="@Model.HinhAnhs.First().Url" class="img-fluid rounded" alt="Ảnh chính" style="width: 100%; max-height: 500px; object-fit: cover;">
+    </div>
+    <div class="row gx-2">
+        @foreach (var hinhAnh in Model.HinhAnhs)
+        {
+            <div class="col-3">
+                <img src="@hinhAnh.Url" class="img-thumbnail" alt="Ảnh nhỏ" style="cursor: pointer; height: 120px; width: 100%; object-fit: cover;" onclick="changeMainImage('@hinhAnh.Url')">
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="mb-2">
+        <img src="/uploads/default-placeholder.png" class="img-fluid rounded" alt="Chưa có ảnh" style="width: 100%; max-height: 500px; object-fit: cover;">
+    </div>
+}
+
+<hr />
+
+<!-- === THÔNG TIN CHI TIẾT === -->
+<div>
+    <h4>@Model.DiaChi</h4>
+    <dl class="row">
+        <dt class="col-sm-3">Giá thuê</dt>
+        <dd class="col-sm-9">@Model.GiaThue.ToString("N0") VNĐ / tháng</dd>
+        <dt class="col-sm-3">Diện tích</dt>
+        <dd class="col-sm-9">@Model.DienTich m²</dd>
+        <dt class="col-sm-3">Mô tả chi tiết</dt>
+        <dd class="col-sm-9">@Model.MoTa</dd>
+        <dt class="col-sm-3">Người đăng</dt>
+        <dd class="col-sm-9">@Model.ChuTro?.HoTen</dd>
+        <dt class="col-sm-3">Liên hệ</dt>
+        <dd class="col-sm-9">@Model.ChuTro?.PhoneNumber</dd>
+    </dl>
+</div>
+
+<hr />
+
+<!-- === PHẦN BÌNH LUẬN === -->
+<div class="row">
+    <div class="col-md-8">
+        <h3>Đánh giá & Bình luận</h3>
+
+        @if (showCommentForm)
+        {
+            <form id="form-binh-luan" class="mb-3">
+                <input type="hidden" id="RequestVerificationToken" value="@token">
+                <input type="hidden" id="NhaTroId" value="@Model.Id">
+                
+                <div class="form-group mb-2">
+                    <label for="XepHangBinhLuan" class="form-label">Đánh giá của bạn:@(isAdmin ? " (Admin)" : "")</label>
+                    <select id="XepHangBinhLuan" class="form-select" style="width: 150px;">
+                        <option value="5">⭐⭐⭐⭐⭐ (Tuyệt vời)</option>
+                        <option value="4">⭐⭐⭐⭐ (Tốt)</option>
+                        <option value="3">⭐⭐⭐ (Ổn)</option>
+                        <option value="2">⭐⭐ (Tệ)</option>
+                        <option value="1">⭐ (Rất tệ)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <textarea id="NoiDungBinhLuan" class="form-control" rows="3" placeholder="Viết bình luận của bạn..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-success mt-2">Gửi bình luận</button>
+            </form>
+        }
+        else if (isChuTro)
+        {
+            <p class="text-muted"><em>Chỉ Người Thuê và Admin mới có thể để lại đánh giá.</em></p>
+        }
+        else
+        {
+            <p>Vui lòng <a asp-area="Identity" asp-page="/Account/Login">đăng nhập</a> để để lại đánh giá.</p>
+        }
+
+        <hr />
+
+        <div id="danhSachBinhLuan">
+            @if (Model.DanhGias.Any())
+            {
+                @foreach (var danhGia in Model.DanhGias)
+                {
+                    // === LOGIC HIỂN THỊ MỚI (REQ 2.2) ===
+                    // Nếu bị ẩn (bDisabled) THÌ chỉ hiển thị cho Admin thấy (dạng mờ)
+                    // Nếu là người thường (không phải Admin) và bị ẩn thì bỏ qua luôn
+                    if (danhGia.bDisabled && !isAdmin) continue;
+
+                    <div class="card mb-2" id="binh-luan-@danhGia.Id" style="@(danhGia.bDisabled ? "opacity: 0.5; background-color: #f8f9fa;" : "")">
+                        <div class="card-body">
+                            <strong>@danhGia.NguoiDung?.HoTen</strong>
+                            <span class="text-warning ms-2" style="font-size: 0.9em;"><strong>⭐ @danhGia.XepHang / 5</strong></span>
+                            <span class="text-muted small"> - @danhGia.NgayDang.ToString("dd/MM/yyyy")</span>
+                            <p class="card-text mt-2">@danhGia.NoiDung</p>
+                            
+                            @if (danhGia.bDisabled)
+                            {
+                                <span class="badge bg-danger mb-2">Đã ẩn đối với người dùng</span>
+                            }
+                            
+                            @if (isAdmin)
+                            {
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-danger btn-xoa-binh-luan" data-id="@danhGia.Id">
+                                        Xóa (Admin)
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary btn-toggle-danhgia" data-id="@danhGia.Id">
+                                        @(danhGia.bDisabled ? "Hiện (Admin)" : "Ẩn (Admin)")
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p id="thong-bao-chua-co-danh-gia">Chưa có đánh giá nào. Hãy là người đầu tiên!</p>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const isAdmin = @isAdmin.ToString().ToLower();
+    const tokenElement = document.getElementById("RequestVerificationToken");
+    
+    function changeMainImage(newImageUrl) {
+        document.getElementById("main-image").src = newImageUrl;
+    }
+
+    document.getElementById("danhSachBinhLuan").addEventListener("click", function(e) {
+        if (!tokenElement) return;
+        const token = tokenElement.value;
+
+        // Xóa bình luận
+        if (e.target.classList.contains("btn-xoa-binh-luan")) {
+            const button = e.target;
+            const binhLuanId = button.getAttribute("data-id");
+
+            if (confirm("Xác nhận xóa vĩnh viễn?")) {
+                button.disabled = true;
+                fetch(`/Admin/XoaBinhLuan/${binhLuanId}`, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': token }
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) button.closest('.card').remove();
+                    else button.disabled = false;
+                });
+            }
+        }
+
+        // Ẩn/Hiện bình luận (Req 2.2)
+        if (e.target.classList.contains("btn-toggle-danhgia")) {
+            const button = e.target;
+            const binhLuanId = button.getAttribute("data-id");
+            button.disabled = true;
+
+            fetch(`/Admin/ToggleDanhGiaStatus/${binhLuanId}`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': token }
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const card = document.getElementById(`binh-luan-${binhLuanId}`);
+                    button.innerText = res.buttonText;
+                    
+                    // Cập nhật giao diện mờ cho Admin
+                    if (res.newStatus === true) {
+                        card.style.opacity = "0.5";
+                        card.style.backgroundColor = "#f8f9fa";
+                        // Thêm badge nếu chưa có
+                        if(!card.querySelector('.badge')) {
+                            card.querySelector('.card-text').insertAdjacentHTML('afterend', '<span class="badge bg-danger mb-2">Đã ẩn đối với người dùng</span>');
+                        }
+                    } else {
+                        card.style.opacity = "1";
+                        card.style.backgroundColor = "white";
+                        const badge = card.querySelector('.badge');
+                        if(badge) badge.remove();
+                    }
+                }
+                button.disabled = false;
+            });
+        }
+    });
+
+    const formBinhLuan = document.getElementById("form-binh-luan");
+    if (formBinhLuan) {
+        formBinhLuan.addEventListener("submit", function(e) {
+            e.preventDefault();
+            const token = tokenElement.value;
+            const noiDung = document.getElementById("NoiDungBinhLuan").value;
+            if (!noiDung) return;
+
+            const data = {
+                NhaTroId: parseInt(document.getElementById("NhaTroId").value),
+                NoiDung: noiDung,
+                XepHang: parseInt(document.getElementById("XepHangBinhLuan").value)
+            };
+
+            fetch('/Home/ThemDanhGia', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const danhSach = document.getElementById("danhSachBinhLuan");
+                    const divMoi = document.createElement('div');
+                    divMoi.className = 'card mb-2';
+                    divMoi.id = `binh-luan-${res.data.id}`;
+                    
+                    divMoi.innerHTML = `
+                        <div class="card-body">
+                            <strong>${res.data.hoTen} (Vừa xong)</strong>
+                            <span class="text-warning ms-2"><strong>⭐ ${res.data.xepHang} / 5</strong></span>
+                            <span class="text-muted small"> - ${res.data.ngayDang}</span>
+                            <p class="card-text mt-2">${res.data.noiDung}</p>
+                            ${isAdmin ? `
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-danger btn-xoa-binh-luan" data-id="${res.data.id}">Xóa (Admin)</button>
+                                    <button class="btn btn-sm btn-outline-secondary btn-toggle-danhgia" data-id="${res.data.id}">Ẩn (Admin)</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    danhSach.prepend(divMoi);
+                    document.getElementById("NoiDungBinhLuan").value = '';
+                    const p = document.getElementById("thong-bao-chua-co-danh-gia");
+                    if (p) p.remove();
+                }
+            });
+        });
+    }
+</script>
+}

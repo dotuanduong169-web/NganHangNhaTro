@@ -1,0 +1,43 @@
+@model IEnumerable<NganHangNhaTro.Models.NhaTro>
+@{
+    ViewData["Title"] = "Duyệt Tin Đăng";
+}
+
+<h1>Duyệt Tin Đăng</h1>
+<p>Các tin đăng sau đang chờ bạn duyệt:</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Tiêu đề</th>
+            <th>Chủ trọ</th>
+            <th>Địa chỉ</th>
+            <th>Giá</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.TieuDe</td>
+                <td>@item.ChuTro.HoTen</td>
+                <td>@item.DiaChi</td>
+                <td>@item.GiaThue.ToString("N0")</td>
+                <td>
+                    <a asp-controller="Home" asp-action="ChiTietNhaTro" asp-route-id="@item.Id" class="btn btn-sm btn-info" target="_blank">Xem</a>
+
+                    <form asp-action="Approve" asp-route-id="@item.Id" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-success">Duyệt</button>
+                    </form>
+
+                    <form asp-action="Reject" asp-route-id="@item.Id" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type-="submit" class="btn btn-sm btn-danger">Từ chối</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

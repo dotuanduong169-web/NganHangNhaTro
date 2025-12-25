@@ -1,0 +1,43 @@
+--- Các file rác của Visual Studio và Build ---
+
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.sln.docstates
+TestResults/
+
+--- Các file cấu hình cá nhân ---
+
+Chứa chuỗi kết nối hoặc cấu hình email/mật khẩu
+
+appsettings.json
+appsettings.Development.json
+appsettings.Production.json
+
+--- Cơ sở dữ liệu SQLite ---
+
+Mở khóa nếu bạn MUỐN đưa dữ liệu mẫu lên GitHub (xóa dấu # ở đầu)
+
+Khóa lại nếu bạn muốn người khác tự chạy Migration (giữ dấu #)
+
+*.db
+*.db-shm
+*.db-wal
+
+--- Các file Upload của người dùng ---
+
+Không nên đưa ảnh rác từ máy mình lên GitHub
+
+wwwroot/uploads/*
+
+Giữ lại thư mục uploads nhưng bỏ qua nội dung bên trong
+
+!wwwroot/uploads/.gitkeep
+
+--- Các file tạm của hệ điều hành ---
+
+Thumbs.db
+.DS_Store

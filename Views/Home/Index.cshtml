@@ -1,0 +1,169 @@
+﻿@model IEnumerable<NganHangNhaTro.Models.NhaTro>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewData["Title"] = "Trang chủ - Ngân hàng Nhà Trọ";
+    var token = antiforgery.GetAndStoreTokens(Context).RequestToken;
+    // Lấy HashSet<int> từ Controller
+    var tinDaLuu = ViewBag.TinDaLuu as HashSet<int> ?? new HashSet<int>();
+}
+
+<div class="text-center">
+    <h1 class="display-4">Chào mừng đến với Ngân hàng Nhà Trọ</h1>
+    <p>Tìm kiếm mái ấm của bạn ngay hôm nay.</p>
+</div>
+
+<!-- === BẮT ĐẦU FORM LỌC (ĐÃ SỬA REQ 2.1) === -->
+<form asp-controller="Home" asp-action="Index" method="get" class="row g-3 mb-4 p-3 border rounded bg-light">
+    
+    <!-- Hàng 1: Tỉnh (p1), Từ khóa (p2) -->
+    <div class="col-md-6">
+        <label class="form-label">Tỉnh/Thành phố (p1)</label>
+        <select name="tinh" class="form-select">
+            <option value="">Tất cả</option>
+            <option value="Hà Nội">Hà Nội</option>
+            <option value="TP. HCM">TP. HCM</option>
+            <option value="Đà Nẵng">Đà Nẵng</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Từ khóa (p2)</label>
+        <input type="text" name="tuKhoa" class="form-control" placeholder="Tìm theo tiêu đề, mô tả..." value="@ViewData["TuKhoa"]" />
+        <!-- Hiển thị lỗi Validation của p2 -->
+        @if (ViewData["SearchError"] != null)
+        {
+            <small class="text-danger">@ViewData["SearchError"]</small>
+        }
+    </div>
+
+    <!-- Hàng 2: Giá -->
+    <div class="col-md-6">
+        <label class="form-label">Giá từ (VNĐ)</label>
+        <input type="number" name="giaTu" class="form-control" placeholder="0" value="@ViewData["GiaTu"]" />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Giá đến (VNĐ)</label>
+        <input type="number" name="giaDen" class="form-control" placeholder="10,000,000" value="@ViewData["GiaDen"]" />
+    </div>
+
+    <!-- Hàng 3: Diện tích + Nút Bấm -->
+    <div class="col-md-4">
+        <label class="form-label">Diện tích từ (m²)</label>
+        <input type="number" name="dienTichTu" class="form-control" placeholder="0" value="@ViewData["DienTichTu"]" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Diện tích đến (m²)</label>
+        <input type="number" name="dienTichDen" class="form-control" placeholder="100" value="@ViewData["DienTichDen"]" />
+    </div>
+    <div class="col-md-4 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Tìm kiếm</button>
+    </div>
+</form>
+
+
+<hr />
+
+<div class="row">
+    @if (Model.Any())
+    {
+        @foreach (var item in Model)
+        {
+            <!-- Đây là col-md-4 (3 cột/hàng). Sửa thành col-md-3 nếu muốn 4 cột (Req 1) -->
+            <div class="col-md-4 mb-3"> 
+                <div class="card">
+                    <img src="@(item.HinhAnhs.FirstOrDefault()?.Url ?? "/uploads/default-placeholder.png")" 
+                         class="card-img-top" alt="Ảnh nhà trọ" 
+                         style="height: 200px; object-fit: cover;">
+                    
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h5 class="card-title">@item.TieuDe</h5>
+                            @if (User.Identity?.IsAuthenticated == true && User.IsInRole("NguoiThue"))
+                            {
+                                bool daLuu = tinDaLuu.Contains(item.Id);
+                                <span class="btn-luu-tin" data-id="@item.Id" style="cursor: pointer; font-size: 1.5rem;">
+                                    @(daLuu ? "❤️" : "♡") 
+                                </span>
+                            }
+                        </div>
+                        
+                        <h6 class="card-subtitle mb-2 text-muted">@item.DiaChi</h6>
+
+                        <!-- Hiển thị Điểm (Đã sửa Req 2.2) -->
+                        <p class="card-text">
+                            @{
+                                // Lọc các đánh giá đã bị vô hiệu hóa
+                                var validDanhGias = item.DanhGias.Where(d => !d.bDisabled);
+                                double diemTrungBinh = 0;
+                                int soLuongDanhGia = validDanhGias.Count();
+                                if (soLuongDanhGia > 0)
+                                {
+                                    diemTrungBinh = validDanhGias.Average(d => d.XepHang);
+                                }
+                            }
+
+                            @if (diemTrungBinh > 0)
+                            {
+                                <strong class="text-warning">⭐ @diemTrungBinh.ToString("0.0") / 5</strong>
+                                <span class="text-muted" style="font-size: 0.9em;">(@soLuongDanhGia đánh giá)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted" style="font-size: 0.9em;">Chưa có đánh giá</span>
+                            }
+                        </p>
+
+                        <p class="card-text">Giá: <strong>@item.GiaThue.ToString("N0") VNĐ</strong> - @item.DienTich m²</p>
+                        <p class="card-text">Người đăng: @item.ChuTro?.HoTen</p>
+
+                        <a asp-controller="Home" asp-action="ChiTietNhaTro" asp-route-id="@item.Id" class="btn btn-primary">Xem chi tiết</a>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <p>Không tìm thấy nhà trọ nào phù hợp với tiêu chí.</p>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Lấy Token
+    const tokenLuuTin = "@token";
+
+    // Gắn sự kiện click cho TẤT CẢ các nút .btn-luu-tin
+    document.querySelectorAll(".btn-luu-tin").forEach(button => {
+
+        button.addEventListener("click", function() {
+
+            const nhaTroId = this.getAttribute("data-id"); // Lấy ID từ nút
+            const icon = this; // 'this' chính là thẻ <span>
+
+            fetch(`/Home/ToggleLuuTin/${nhaTroId}`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': tokenLuuTin // Gửi Token bảo mật
+                }
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    // Cập nhật icon dựa trên kết quả
+                    if (result.daLuu) {
+                        icon.innerHTML = "❤️"; // Đã lưu
+                    } else {
+                        icon.innerHTML = "♡"; // Đã bỏ lưu
+                    }
+                } else {
+                    alert("Lỗi: " + result.message);
+                }
+            })
+            .catch(err => {
+                console.error('Lỗi AJAX Lưu tin:', err);
+                alert('Lỗi kết nối. Vui lòng thử lại.');
+            });
+        });
+    });
+</script>
+}

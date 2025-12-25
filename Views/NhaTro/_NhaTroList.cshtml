@@ -1,0 +1,51 @@
+@model IEnumerable<NganHangNhaTro.Models.NhaTro>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>@Html.DisplayNameFor(model => model.TieuDe)</th>
+            
+            <th>Trạng thái (Admin)</th>
+
+            <th>Trạng thái (Của bạn)</th>
+
+            <th></th> </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@Html.DisplayFor(modelItem => item.TieuDe)</td>
+                
+                <td>
+                    @if (item.DaDuyet) {
+                        <span class="badge bg-success">Đã duyệt</span>
+                    } else {
+                        <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                    }
+                </td>
+
+                <td>
+                    <span id="status-@item.Id">
+                        @if (item.ConTrong) {
+                            <span class="badge bg-info">Còn trống</span>
+                        } else {
+                            <span class="badge bg-secondary">Đã cho thuê</span>
+                        }
+                    </span>
+                </td>
+
+                <td>
+                    <button class="btn btn-sm btn-outline-warning btn-toggle-availability" 
+                            data-id="@item.Id">
+                        @(item.ConTrong ? "Ẩn tin (Đã thuê)" : "Hiện tin (Còn trống)")
+                    </button>
+                    |
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

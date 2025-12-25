@@ -1,0 +1,53 @@
+@model NganHangNhaTro.Models.NhaTroViewModel 
+@{
+    ViewData["Title"] = "Đăng tin nhà trọ mới";
+}
+
+<h1>@ViewData["Title"]</h1>
+<h4>Điền thông tin chi tiết</h4>
+<hr />
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Create" enctype="multipart/form-data" method="post">
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="TieuDe" class="control-label"></label>
+                <input asp-for="TieuDe" class="form-control" />
+                <span asp-validation-for="TieuDe" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label asp-for="DiaChi" class="control-label"></label>
+                <input asp-for="DiaChi" class="form-control" />
+                <span asp-validation-for="DiaChi" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label asp-for="MoTa" class="control-label"></label>
+                <textarea asp-for="MoTa" class="form-control" rows="5"></textarea>
+                <span asp-validation-for="MoTa" class="text-danger"></span>
+            </div>
+            <div class_name="form-group mb-3">
+                <label asp-for="GiaThue" class="control-label"></label>
+                <input asp-for="GiaThue" type="number" class="form-control" />
+                <span asp-validation-for="GiaThue" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-3">
+                <label asp-for="DienTich" class="control-label">Diện tích (m²)</label>
+                <input asp-for="DienTich" type="number" class="form-control" />
+                <span asp-validation-for="DienTich" class="text-danger"></span>
+            </div>
+
+            <div class_name="form-group mb-3">
+                <label asp-for="HinhAnhFiles" class="control-label">Hình ảnh (có thể chọn nhiều ảnh)</label>
+                <input asp-for="HinhAnhFiles" type="file" class="form-control" multiple />
+                <span asp-validation-for="HinhAnhFiles" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mt-4">
+                <input type="submit" value="Tạo tin" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,96 @@
+@model IEnumerable<NganHangNhaTro.Models.NhaTro>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery
+@{
+    ViewData["Title"] = "Kênh Chủ Trọ";
+    var token = antiforgery.GetAndStoreTokens(Context).RequestToken; // Lấy Token
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+
+<div class="form-group">
+    <input type="text" id="searchBox" class="form-control" placeholder="Gõ để tìm theo Tiêu đề hoặc Địa chỉ..." />
+</div>
+
+<hr />
+
+<div id="resultsContainer">
+    <partial name="_NhaTroList" model="Model" />
+</div>
+
+@section Scripts {
+<script>
+    // Lấy Token (cho cả 2 hàm AJAX)
+    const token = "@token"; 
+
+    // -----------------------------------------
+    // SCRIPT 1: TÌM KIẾM "LIVE" (Đã có)
+    // -----------------------------------------
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        const searchBox = document.getElementById("searchBox");
+        const resultsContainer = document.getElementById("resultsContainer");
+
+        // Gắn sự kiện "gõ phím"
+        searchBox.addEventListener("keyup", function() {
+            const searchTerm = searchBox.value;
+            fetch(`/NhaTro/Search?searchTerm=${searchTerm}`)
+                .then(response => response.text())
+                .then(html => {
+                    resultsContainer.innerHTML = html; 
+                })
+                .catch(err => console.log('Lỗi AJAX tìm kiếm:', err));
+        });
+
+        // -----------------------------------------
+        // SCRIPT 2: BẤM NÚT ẨN/HIỆN (MỚI)
+        // -----------------------------------------
+        
+        // **Kỹ thuật Event Delegation**
+        // Vì các nút bấm (.btn-toggle-availability) được tải động,
+        // chúng ta phải gắn sự kiện click vào "vỏ chứa" (resultsContainer)
+        
+        resultsContainer.addEventListener("click", function(e) {
+            
+            // Chỉ chạy code nếu thứ được bấm CÓ class là "btn-toggle-availability"
+            if (e.target.classList.contains("btn-toggle-availability")) {
+                
+                const button = e.target; // Đây chính là cái nút đã bấm
+                const nhaTroId = button.getAttribute("data-id");
+
+                button.disabled = true; // Vô hiệu hóa nút
+
+                fetch(`/NhaTro/ToggleAvailability/${nhaTroId}`, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': token }
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        // 1. Cập nhật chữ trên nút
+                        button.innerText = result.buttonText; 
+
+                        // 2. Cập nhật huy hiệu (badge)
+                        const statusBadge = document.getElementById(`status-${nhaTroId}`);
+                        if (result.newStatus === "Còn trống") {
+                            statusBadge.innerHTML = `<span class="badge bg-info">Còn trống</span>`;
+                        } else {
+                            statusBadge.innerHTML = `<span class="badge bg-secondary">Đã cho thuê</span>`;
+                        }
+                    } else {
+                        alert("Lỗi: " + result.message);
+                    }
+                    button.disabled = false; // Bật lại nút
+                })
+                .catch(err => {
+                    alert("Lỗi kết nối.");
+                    button.disabled = false;
+                });
+            }
+        });
+    });
+</script>
+}
